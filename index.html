@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Student Learning Blog — Science · Coding · Lifestyle</title>
+  <style>
+    :root{
+      --accent:#1f7a8c; --muted:#5b6b73; --card:#ffffff; --bg:#f4f7f8;
+      --shadow: 0 6px 18px rgba(15,23,36,0.06);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Arial;color:#0b1620;background:var(--bg);}
+    header{background:linear-gradient(90deg,var(--accent),#2b9348);color:white;padding:16px 18px;display:flex;align-items:center;justify-content:space-between}
+    header h1{margin:0;font-size:1.1rem}
+    header p{margin:0;font-size:0.85rem;opacity:0.95}
+    .main{max-width:1100px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:1fr 340px;gap:18px}
+    .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
+    .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(15,23,36,0.06)}
+    .muted{color:var(--muted);font-size:0.95rem}
+    /* layout */
+    .post-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+    .post-card{border-radius:10px;overflow:hidden;border:1px solid #eef2f5;background:linear-gradient(180deg,#fff,#fbfdff);cursor:pointer}
+    .post-thumb{height:130px;object-fit:cover;width:100%;display:block}
+    .post-body{padding:10px}
+    .post-title{font-weight:700;margin:0 0 6px 0}
+    .post-meta{font-size:0.85rem;color:var(--muted)}
+    .tag{display:inline-block;padding:4px 8px;border-radius:999px;background:#eef9fb;color:#0b6b6b;font-size:0.8rem;margin-top:6px}
+    .sidebar-section{margin-top:12px}
+    /* form */
+    label{display:block;font-weight:600;margin:8px 0 6px 0}
+    input[type="text"],select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eaee;font-size:0.95rem}
+    textarea{min-height:120px;resize:vertical}
+    /* post view */
+    #postView img{max-width:100%;border-radius:8px;margin-bottom:8px}
+    .small{font-size:0.9rem;color:var(--muted)}
+    footer{max-width:1100px;margin:30px auto 50px;padding:0 16px;text-align:center;color:var(--muted);font-size:0.9rem}
+    @media(max-width:920px){.main{grid-template-columns:1fr;}.sidebar-section{margin-top:18px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Student Learning Blog</h1>
+      <p class="small">Science · Coding · Lifestyle — Community-driven learning for students</p>
+    </div>
+    <div class="small muted">Local demo — posts saved to your browser</div>
+  </header>
+
+  <main class="main">
+    <!-- Left: posts and editor -->
+    <section>
+      <!-- Editor (create post) -->
+      <div class="card" id="editorCard">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <strong>Create a post</strong>
+            <div class="muted">Share a tip, lesson or project. Choose a category.</div>
+          </div>
+          <div class="small muted" id="postCount">0 posts</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label for="title">Title</label>
+          <input id="title" type="text" placeholder="E.g. How to remember the periodic table" />
+
+          <label for="category">Category</label>
+          <select id="category">
+            <option value="Science">Science</option>
+            <option value="Coding">Coding</option>
+            <option value="Lifestyle">Lifestyle</option>
+          </select>
+
+          <label for="thumb">Thumbnail image URL (optional)</label>
+          <input id="thumb" type="text" placeholder="https://via.placeholder.com/600x300?text=Science" />
+
+          <label for="content">Content</label>
+          <textarea id="content" placeholder="Write your post here (supports basic line breaks)."></textarea>
+
+          <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+            <button class="btn" id="publishBtn">Publish</button>
+            <button class="btn ghost" id="saveDraftBtn">Save draft</button>
+            <button class="btn ghost" id="clearBtn">Clear</button>
+            <div style="margin-left:auto" class="small muted">Autosave to localStorage</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Posts list -->
+      <div class="card" style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <strong>All posts</strong>
+            <div class="muted">Filter by category or search</div>
+          </div>
+          <div class="controls">
+            <select id="filterCategory">
+              <option value="">All categories</option>
+              <option value="Science">Science</option>
+              <option value="Coding">Coding</option>
+              <option value="Lifestyle">Lifestyle</option>
+            </select>
+            <input id="search" type="text" placeholder="Search title or content..." style="padding:8px;border-radius:8px;border:1px solid #e6eaee" />
+            <button class="btn ghost" id="sortBtn">Newest</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" id="postsContainer" class="post-grid"></div>
+      </div>
+
+      <!-- Post view -->
+      <div class="card" id="postViewCard" style="margin-top:14px;display:none">
+        <div id="postView"></div>
+      </div>
+    </section>
+
+    <!-- Right: sidebar -->
+    <aside>
+      <div class="card">
+        <strong>Quick Links</strong>
+        <div class="muted" style="margin-top:6px">Use the controls to filter and manage posts.</div>
+
+        <div class="sidebar-section">
+          <strong>Categories</strong>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn ghost" onclick="setCategoryFilter('')">All</button>
+            <button class="btn ghost" onclick="setCategoryFilter('Science')">Science</button>
+            <button class="btn ghost" onclick="setCategoryFilter('Coding')">Coding</button>
+            <button class="btn ghost" onclick="setCategoryFilter('Lifestyle')">Lifestyle</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <strong>Saved draft</strong>
+          <div class="muted" id="draftInfo" style="margin-top:8px">No draft saved.</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn ghost" id="loadDraftBtn">Load draft</button>
+            <button class="btn ghost" id="clearDraftBtn">Clear draft</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <strong>About</strong>
+          <div class="muted" style="margin-top:8px">
+            This is a simple client-side blog for students to post short educational notes. All data is kept locally in your browser.
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>Student Learning Blog — demo. Data stored in browser localStorage.</footer>
+
+  <script>
+    /* Keys */
+    const LS_POSTS = 'slb_posts_v1';
+    const LS_DRAFT = 'slb_draft_v1';
+
+    /* DOM */
+    const titleEl = document.getElementById('title');
+    const categoryEl = document.getElementById('category');
+    const thumbEl = document.getElementById('thumb');
+    const contentEl = document.getElementById('content');
+    const publishBtn = document.getElementById('publishBtn');
+    const saveDraftBtn = document.getElementById('saveDraftBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const postsContainer = document.getElementById('postsContainer');
+    const postCount = document.getElementById('postCount');
+    const filterCategory = document.getElementById('filterCategory');
+    const searchEl = document.getElementById('search');
+    const sortBtn = document.getElementById('sortBtn');
+    const draftInfo = document.getElementById('draftInfo');
+    const loadDraftBtn = document.getElementById('loadDraftBtn');
+    const clearDraftBtn = document.getElementById('clearDraftBtn');
+    const postViewCard = document.getElementById('postViewCard');
+    const postView = document.getElementById('postView');
+
+    let posts = [];
+    let sortNewest = true;
+
+    /* Utilities */
+    function loadPosts(){ return JSON.parse(localStorage.getItem(LS_POSTS) || '[]'); }
+    function savePosts(arr){ localStorage.setItem(LS_POSTS, JSON.stringify(arr)); }
+    function saveDraft(){ localStorage.setItem(LS_DRAFT, JSON.stringify({
+      title: titleEl.value,
+      category: categoryEl.value,
+      thumb: thumbEl.value,
+      content: contentEl.value,
+      at: new Date().toISOString()
+    })); renderDraftInfo(); alert('Draft saved locally'); }
+    function loadDraft(){ const d = JSON.parse(localStorage.getItem(LS_DRAFT) || 'null'); if(!d) return false;
+      titleEl.value = d.title || ''; categoryEl.value = d.category || 'Science'; thumbEl.value = d.thumb || ''; contentEl.value = d.content || ''; renderDraftInfo(); return true;
+    }
+    function clearDraft(){ localStorage.removeItem(LS_DRAFT); renderDraftInfo(); alert('Draft cleared'); }
+
+    function id(){ return 'post_' + Date.now().toString(36).slice(-6); }
+    function fmtDate(iso){ const d=new Date(iso); return d.toLocaleString(); }
+
+    /* Seed example posts if empty */
+    function seedIfEmpty(){
+      const existing = loadPosts();
+      if(existing.length === 0){
+        const sample = [
+          { id:id(), title:'5 Memory Tricks for Learning Biology', category:'Science', thumb:'https://via.placeholder.com/600x300?text=Biology', content:'Use mnemonics, spaced repetition, drawings, teach-back and mind maps to remember cycles and processes.', createdAt:new Date().toISOString() },
+          { id:id(), title:'Intro to JavaScript: Your First Program', category:'Coding', thumb:'https://via.placeholder.com/600x300?text=JavaScript', content:'Open the console and type `console.log(\"Hello world\");`. That prints text. Practice small experiments daily!', createdAt:new Date().toISOString() },
+          { id:id(), title:'How to Build a Study Routine', category:'Lifestyle', thumb:'https://via.placeholder.com/600x300?text=Study+Routine', content:'Set 45–60 minute focused sessions, short breaks, and weekly review. Keep a distraction-free zone.', createdAt:new Date().toISOString() }
+        ];
+        savePosts(sample);
+      }
+    }
+
+    /* Renderers */
+    function renderDraftInfo(){
+      const d = JSON.parse(localStorage.getItem(LS_DRAFT) || 'null');
+      if(!d) { draftInfo.textContent = 'No draft saved.'; return; }
+      draftInfo.innerHTML = `<div class="small">Saved: ${new Date(d.at).toLocaleString()}</div><div style="margin-top:6px;color:#0b1620">${(d.title||'Untitled').slice(0,60)}</div>`;
+    }
+
+    function renderPosts(){
+      posts = loadPosts();
+      // filters
+      const cat = filterCategory.value;
+      const q = (searchEl.value || '').toLowerCase().trim();
+      let filtered = posts.filter(p => {
+        if(cat && p.category !== cat) return false;
+        if(!q) return true;
+        return (p.title + ' ' + p.content + ' ' + p.category).toLowerCase().includes(q);
+      });
+      // sort
+      filtered.sort((a,b) => sortNewest ? (new Date(b.createdAt) - new Date(a.createdAt)) : (new Date(a.createdAt) - new Date(b.createdAt)));
+      postsContainer.innerHTML = '';
+      if(filtered.length === 0){
+        postsContainer.innerHTML = '<div class="muted" style="padding:12px">No posts found.</div>';
+      } else {
+        filtered.forEach(p => {
+          const card = document.createElement('div'); card.className = 'post-card';
+          card.innerHTML = `
+            <img class="post-thumb" src="${p.thumb || 'https://via.placeholder.com/600x300?text=Student+Learning'}" alt="${escapeHtml(p.title)}">
+            <div class="post-body">
+              <div class="post-title">${escapeHtml(p.title)}</div>
+              <div class="post-meta">${escapeHtml(p.category)} · ${fmtDate(p.createdAt)}</div>
+              <div class="tag">${escapeHtml(p.category)}</div>
+            </div>
+          `;
+          card.onclick = () => showPost(p.id);
+          postsContainer.appendChild(card);
+        });
+      }
+      postCount.textContent = `${posts.length} posts`;
+    }
+
+    function showPost(id){
+      const p = posts.find(x => x.id === id);
+      if(!p) return;
+      postViewCard.style.display = 'block';
+      postView.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div>
+            <h2 style="margin:0">${escapeHtml(p.title)}</h2>
+            <div class="small muted" style="margin-top:6px">${escapeHtml(p.category)} · ${fmtDate(p.createdAt)}</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn ghost" id="editBtn">Edit</button>
+            <button class="btn" id="deleteBtn">Delete</button>
+          </div>
+        </div>
+        <hr style="margin:12px 0">
+        <img src="${p.thumb || 'https://via.placeholder.com/800x300?text=Student+Learning'}" alt="${escapeHtml(p.title)}" />
+        <div style="margin-top:12px;white-space:pre-wrap;line-height:1.6">${escapeHtml(p.content)}</div>
+      `;
+      // edit & delete handlers
+      document.getElementById('deleteBtn').onclick = () => {
+        if(!confirm('Delete this post?')) return;
+        const remaining = posts.filter(x => x.id !== id);
+        savePosts(remaining);
+        renderPosts();
+        postViewCard.style.display = 'none';
+        alert('Post deleted.');
+      };
+      document.getElementById('editBtn').onclick = () => {
+        if(!confirm('Load this post into the editor for editing? Publishing will create a new copy.')) return;
+        titleEl.value = p.title;
+        categoryEl.value = p.category;
+        thumbEl.value = p.thumb || '';
+        contentEl.value = p.content;
+        window.scrollTo({top:0, behavior:'smooth'});
+      };
+    }
+
+    /* Actions */
+    publishBtn.onclick = () => {
+      const title = titleEl.value.trim();
+      const category = categoryEl.value;
+      const thumb = thumbEl.value.trim();
+      const content = contentEl.value.trim();
+      if(!title || !content){
+        alert('Please provide title and content.');
+        return;
+      }
+      const postsArr = loadPosts();
+      postsArr.unshift({ id: id(), title, category, thumb, content, createdAt: new Date().toISOString() });
+      savePosts(postsArr);
+      // clear editor and draft
+      titleEl.value=''; thumbEl.value=''; contentEl.value='';
+      localStorage.removeItem(LS_DRAFT);
+      renderDraftInfo();
+      renderPosts();
+      alert('Post published!');
+    };
+
+    saveDraftBtn.onclick = () => saveDraft();
+    clearBtn.onclick = () => {
+      if(confirm('Clear editor?')){ titleEl.value=''; thumbEl.value=''; contentEl.value=''; localStorage.removeItem(LS_DRAFT); renderDraftInfo(); }
+    };
+
+    filterCategory.onchange = renderPosts;
+    searchEl.addEventListener('input', () => { renderPosts(); });
+    sortBtn.onclick = () => { sortNewest = !sortNewest; sortBtn.textContent = sortNewest ? 'Newest' : 'Oldest'; renderPosts(); };
+
+    loadDraftBtn.onclick = () => { if(!loadDraft()) alert('No draft found.'); else alert('Draft loaded into editor.'); };
+    clearDraftBtn.onclick = () => { if(confirm('Clear saved draft?')) clearDraft(); };
+
+    // autosave draft as user types
+    let autosaveTimer;
+    [titleEl, categoryEl, thumbEl, contentEl].forEach(el => {
+      el.addEventListener('input', () => {
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(() => {
+          localStorage.setItem(LS_DRAFT, JSON.stringify({
+            title: titleEl.value, category: categoryEl.value, thumb: thumbEl.value, content: contentEl.value, at: new Date().toISOString()
+          }));
+          renderDraftInfo();
+        }, 700);
+      });
+    });
+
+    /* helpers */
+    function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    /* startup */
+    seedIfEmpty();
+    renderDraftInfo();
+    renderPosts();
+  </script>
+</body>
+</html>
